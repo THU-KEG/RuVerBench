@@ -33,7 +33,9 @@ authors:
     given-names: "Juanzi"
 date-released: "2026-06-24"
 version: "0.1.0"
-abstract: "RuVerBench is a rubric verification benchmark for evaluating LLM-as-a-Judge reliability in long agentic scenarios."
+# The license applies to original RuVerBench contributions; see DATA_LICENSE.md
+# for third-party source materials and their respective terms.
+abstract: "RuVerBench is a rubric verification benchmark for evaluating LLM-as-a-Judge reliability in long agentic scenarios. Original RuVerBench contributions are released under CC BY-NC 4.0; upstream materials retain their respective source terms."
 keywords:
   - "llm-as-a-judge"
   - "rubric verification"

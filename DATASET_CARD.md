@@ -31,6 +31,18 @@ assignments.
 - `data/benchmark/agenticcoding_labels.json`: final human labels.
 - `data/benchmark/agenticcoding_taxonomy.json`: category assignments for checklist items.
 
+## Upstream provenance
+
+The DeepResearch package combines records from three publicly released sources:
+
+- `DRB2_*`: 132 DeepResearch-Bench-II records and 1,160 rubric points.
+- `RB_*`: 65 ResearcherBench records and 122 rubric points.
+- `RR_*`: 101 ResearchRubrics records and 333 rubric points.
+
+The AgenticCoding package is derived from OctoBench and contains 210 cases and
+843 checklist items. See `DATA_LICENSE.md` and `THIRD_PARTY_NOTICES.md` for the
+license and attribution scope of each source.
+
 ### Exported Leaderboard Results
 
 `results/main_leaderboard/` contains exported main-leaderboard tables.
@@ -70,10 +82,10 @@ settings, or run dates differ.
 The benchmark is assembled from DeepResearch and AgenticCoding task sources used
 in the RuVerBench project. This public package keeps the release data compact:
 the main benchmark and fixed-subset labels expose only the final label schema,
-while source-file provenance is documented in the repository structure and
-upstream data terms. AgenticCoding files include serialized trajectories,
-tool-call traces, project constraints, and model-generated reasoning text.
-Review the upstream data terms before redistributing derived versions.
+while source-file provenance is documented by record prefixes and the upstream
+notices. AgenticCoding files include serialized trajectories, tool-call traces,
+project constraints, and model-generated reasoning text. Review the upstream
+data terms before redistributing derived versions.
 
 ## Recommended Use
 

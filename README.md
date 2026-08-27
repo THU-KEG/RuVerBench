@@ -5,7 +5,9 @@ RuVerBench is a rubric verification benchmark for evaluating LLM-as-a-Judge reli
 The benchmark asks a judge model to decide whether an output satisfies an individual rubric. Each judgment is evaluated against a human gold label.
 
 Code and data are licensed separately. See `LICENSE` for code and
-`DATA_LICENSE.md` for dataset terms and third-party notices.
+`DATA_LICENSE.md` plus `THIRD_PARTY_NOTICES.md` for dataset terms and
+third-party notices. The data package contains materials from multiple upstream
+sources and is not covered by a single blanket license.
 
 ## Domains
 
@@ -25,6 +27,11 @@ Released benchmark files contain normalized inputs, rubrics/checklists, labels,
 responses/trajectories, and taxonomy assignments. The fixed strategy subset
 uses the same compact label schema as the main benchmark.
 
+DeepResearch records use the prefixes `DRB2_*`, `RB_*`, and `RR_*` to identify
+DeepResearch-Bench-II, ResearcherBench, and ResearchRubrics sources,
+respectively. AgenticCoding records are derived from OctoBench. See
+`DATA_LICENSE.md` for the applicable terms.
+
 ## Repository Layout
 
 ```text
@@ -33,6 +40,7 @@ RuVerBench/
   RUN_STEPS.md
   DATASET_CARD.md
   DATA_LICENSE.md
+  THIRD_PARTY_NOTICES.md
   requirements.txt
 
   data/
