@@ -21,6 +21,24 @@ provenance mapping used by the packaged data.
 - Upstream source content remains subject to the terms of its source release.
 - Please cite RuVerBench and the relevant upstream datasets and papers.
 
+When redistributing material from a source distribution marked MIT, retain the
+copyright and license notices provided by that source distribution. The source
+links above identify the distributions used for the packaged benchmark.
+
+## Suggested upstream citations
+
+Please cite the canonical paper for each source together with RuVerBench when
+using the corresponding records:
+
+- DeepResearch-Bench-II (Li et al., 2026):
+  [paper](https://arxiv.org/abs/2601.08536)
+- ResearcherBench (Xu et al., 2025):
+  [paper](https://arxiv.org/abs/2507.16280)
+- ResearchRubrics (Sharma et al., 2026):
+  [paper](https://openreview.net/forum?id=ErnvfmSX0P)
+- OctoBench (Ding et al., 2026):
+  [ACL 2026 paper](https://aclanthology.org/2026.acl-long.269/)
+
 The `RB_*` records retain attribution to ResearcherBench and provenance to its
 public source release. No additional license is asserted over the upstream
 ResearcherBench fields.
