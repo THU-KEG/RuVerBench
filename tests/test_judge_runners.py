@@ -2,6 +2,7 @@ import hashlib
 import json
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -9,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "code" / "run_judges"))
 sys.path.insert(0, str(ROOT / "code" / "main_leaderboard"))
 
+import agenticcoding_runner
+import deepresearch_runner
 from agenticcoding_runner import evaluate_case, parse_checks
 from compute_main_leaderboard import iter_ac_checks
 from deepresearch_runner import evaluate_item
@@ -45,6 +48,16 @@ class FakeJudge:
             {"check_id": check_id, "result": "success", "reasoning": "mock evidence"}
             for check_id in check_ids
         ])
+
+    def save_cache(self):
+        pass
+
+
+class UnparseableJudge:
+    model_name = "unparseable-judge"
+
+    def generate_chat(self, messages, **kwargs):
+        return "not a valid judgment"
 
     def save_cache(self):
         pass
@@ -126,9 +139,32 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(result["Rules"]["checks"][0]["check_id"], "r1")
         self.assertEqual(len(iter_ac_checks({"results": [result]})), 1)
 
-    def test_agenticcoding_missing_check_is_fail(self):
+    def test_unparsable_labels_use_random_fallback(self):
+        item = {"id": "DRB2_1", "question": "Q", "response": "A"}
+        rubrics = {"rubric": [{"point": "first"}, {"point": "second"}]}
+        with patch.object(deepresearch_runner, "fallback_binary_label", return_value=True):
+            result = evaluate_item(
+                item,
+                rubrics,
+                UnparseableJudge(),
+                batch_size=2,
+                style="standard",
+                model_name="fixture",
+            )
+        coverage = result["result"]["coverage_results"]
+        self.assertEqual([row["covered"] for row in coverage], [True, True])
+        self.assertTrue(all("uniformly random positive label" in row["justification"] for row in coverage))
+
         expected = [{"check_id": "r1"}, {"check_id": "r2"}]
-        parsed = parse_checks('[{"check_id": "r1", "result": "success"}]', expected)
+        with patch.object(agenticcoding_runner, "fallback_binary_label", return_value=True):
+            parsed = parse_checks("not valid JSON", expected, fallback_prefix="case-1")
+        self.assertEqual([item["result"] for item in parsed], ["success", "success"])
+        self.assertTrue(all("uniformly random success label" in item["reasoning"] for item in parsed))
+
+    def test_agenticcoding_missing_check_can_be_negative_fallback(self):
+        expected = [{"check_id": "r1"}, {"check_id": "r2"}]
+        with patch.object(agenticcoding_runner, "fallback_binary_label", return_value=False):
+            parsed = parse_checks('[{"check_id": "r1", "result": "success"}]', expected)
         self.assertEqual([item["result"] for item in parsed], ["success", "fail"])
         self.assertEqual(parsed[1]["check_id"], "r2")
 

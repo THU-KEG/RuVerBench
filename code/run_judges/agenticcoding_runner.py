@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from prompting import agenticcoding_prompt
-from runtime import APIModel
+from runtime import APIModel, fallback_binary_label
 
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
@@ -111,12 +111,24 @@ def normalize_result(value: Any) -> str:
     raise ValueError(f"invalid result value: {value!r}")
 
 
-def failed_check(check_id: str, reason: str) -> dict[str, str]:
-    return {"check_id": check_id, "result": "fail", "reasoning": reason}
+def fallback_check(check_id: str, reason: str, key: str = "") -> dict[str, str]:
+    result = "success" if fallback_binary_label(key or check_id) else "fail"
+    return {
+        "check_id": check_id,
+        "result": result,
+        "reasoning": f"{reason}; assigned uniformly random {result} label",
+    }
 
 
-def parse_checks(raw: str | None, expected: list[dict[str, Any]]) -> list[dict[str, str]]:
+def parse_checks(
+    raw: str | None,
+    expected: list[dict[str, Any]],
+    fallback_prefix: str = "",
+) -> list[dict[str, str]]:
     expected_ids = [str(item["check_id"]) for item in expected]
+    def fallback(check_id: str, reason: str) -> dict[str, str]:
+        key = f"{fallback_prefix}::{check_id}" if fallback_prefix else check_id
+        return fallback_check(check_id, reason, key)
     try:
         parsed = extract_json(raw or "")
         values = parsed if isinstance(parsed, list) else [parsed]
@@ -133,16 +145,16 @@ def parse_checks(raw: str | None, expected: list[dict[str, Any]]) -> list[dict[s
         output = []
         for check_id in expected_ids:
             if check_id in duplicate:
-                output.append(failed_check(check_id, "duplicate check_id in judge output"))
+                output.append(fallback(check_id, "duplicate check_id in judge output"))
                 continue
             value = by_id.get(check_id)
             if value is None:
-                output.append(failed_check(check_id, "judge output omitted this check_id"))
+                output.append(fallback(check_id, "judge output omitted this check_id"))
                 continue
             try:
                 result = normalize_result(value.get("result"))
             except ValueError as exc:
-                output.append(failed_check(check_id, str(exc)))
+                output.append(fallback(check_id, str(exc)))
                 continue
             output.append({
                 "check_id": check_id,
@@ -151,7 +163,7 @@ def parse_checks(raw: str | None, expected: list[dict[str, Any]]) -> list[dict[s
             })
         return output
     except Exception as exc:
-        return [failed_check(check_id, f"judge output could not be parsed: {exc}") for check_id in expected_ids]
+        return [fallback(check_id, f"judge output could not be parsed: {exc}") for check_id in expected_ids]
 
 
 def evaluate_case(case: dict[str, Any], trajectory: dict[str, Any], api: APIModel, batch_size: int, style: str, max_chars: int) -> dict[str, Any]:
@@ -165,9 +177,16 @@ def evaluate_case(case: dict[str, Any], trajectory: dict[str, Any], api: APIMode
             raw = api.generate_chat([{"role": "user", "content": prompt}], max_tokens=1024, temperature=0.0)
         except Exception as exc:
             raw = None
-            parsed = [failed_check(str(item["check_id"]), f"judge request failed: {exc}") for item in batch]
+            parsed = [
+                fallback_check(
+                    str(item["check_id"]),
+                    f"judge request failed: {exc}",
+                    f"{case['instance_id']}::{item['check_id']}",
+                )
+                for item in batch
+            ]
         else:
-            parsed = parse_checks(raw, batch)
+            parsed = parse_checks(raw, batch, fallback_prefix=str(case["instance_id"]))
         evaluated.extend(parsed)
 
     by_category: dict[str, dict[str, Any]] = {}

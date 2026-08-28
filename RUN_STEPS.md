@@ -124,7 +124,10 @@ deterministic responses in the output directory's `cache/` subdirectory.
 The runtime refactor preserves the standard single-item and batched prompt
 templates used by the previous release; snapshot tests cover all four paths.
 For stochastic runs, set `VERIBENCH_JUDGE_TEMPERATURE=1` and
-`VERIBENCH_DISABLE_JUDGE_CACHE=1`.
+`VERIBENCH_DISABLE_JUDGE_CACHE=1`. Judgments that remain unparsable after the
+domain parser and correction rules receive uniformly random positive or
+negative labels and remain in the denominator. Set `VERIBENCH_FALLBACK_SEED` to
+make fallback labels deterministic.
 
 DeepResearch:
 

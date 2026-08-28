@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -46,6 +47,15 @@ def _env_float(name: str, default: float) -> float:
     if raw is None or not raw.strip():
         return default
     return float(raw)
+
+
+def fallback_binary_label(key: str) -> bool:
+    """Return the protocol's random binary label for an unparsable judgment."""
+    seed = os.getenv("VERIBENCH_FALLBACK_SEED", "").strip()
+    if seed:
+        digest = hashlib.sha256(f"{seed}\0{key}".encode("utf-8")).digest()
+        return bool(digest[0] & 1)
+    return bool(secrets.randbits(1))
 
 
 class JsonCache:

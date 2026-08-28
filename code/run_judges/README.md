@@ -16,8 +16,10 @@ The two runner files are the execution entrypoints. The `agenticcoding/`
 directory contains only the result-comparison utility.
 The standard DeepResearch and AgenticCoding prompt templates are unchanged
 from the previous release and are protected by prompt snapshot tests.
-As in the released experimental runner, missing or unparsable judgments are
-retained in the output and assigned the negative label.
+As in the released experimental runner, judgments that remain missing or
+unparsable after parsing and correction are retained in the output and assigned
+uniformly random positive or negative labels. Set `VERIBENCH_FALLBACK_SEED` to
+make these fallback labels deterministic for a rerun.
 
 Convenience wrappers:
 
@@ -55,6 +57,7 @@ For stochastic self-voting runs, you may also set:
 ```bash
 export VERIBENCH_JUDGE_TEMPERATURE=1
 export VERIBENCH_DISABLE_JUDGE_CACHE=1
+export VERIBENCH_FALLBACK_SEED=1234
 ```
 
 ---

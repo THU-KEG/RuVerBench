@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from prompting import deepresearch_batch_prompt, deepresearch_single_prompt
-from runtime import APIModel
+from runtime import APIModel, fallback_binary_label
 
 
 def read_json(path: str | Path) -> Any:
@@ -115,10 +115,18 @@ def evaluate_item(
             index = start + offset
             candidate = by_index.get(index)
             try:
-                covered = normalize_answer(candidate.get("covered")) if candidate else False
-            except (AttributeError, ValueError):
-                covered = False
-            justification = str(candidate.get("justification", "")) if candidate else parse_error or "missing point_index"
+                covered = normalize_answer(candidate.get("covered")) if candidate else None
+            except (AttributeError, ValueError) as exc:
+                covered = None
+                parse_error = parse_error or f"invalid coverage value: {exc}"
+            if covered is None:
+                covered = fallback_binary_label(f"{item['id']}::{index}")
+                justification = (
+                    f"{parse_error or 'missing point_index'}; assigned uniformly random "
+                    f"{'positive' if covered else 'negative'} label"
+                )
+            else:
+                justification = str(candidate.get("justification", ""))
             weight = point.get("weight", 1)
             outputs.append({"point": point["point"], "weight": weight, "covered": covered, "justification": justification})
     total_weight = sum(point.get("weight", 1) for point in points)
