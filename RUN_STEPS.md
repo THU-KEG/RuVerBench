@@ -107,6 +107,8 @@ The wrappers call the RuVerBench-native runners in
 `code/run_judges/agenticcoding_runner.py`. They send requests to the
 OpenAI-compatible endpoint at `${JUDGE_BASE_URL}/chat/completions` and store
 deterministic responses in the output directory's `cache/` subdirectory.
+The runtime refactor preserves the standard single-item and batched prompt
+templates used by the previous release; snapshot tests cover all four paths.
 For stochastic runs, set `VERIBENCH_JUDGE_TEMPERATURE=1` and
 `VERIBENCH_DISABLE_JUDGE_CACHE=1`.
 

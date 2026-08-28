@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import unittest
@@ -11,6 +12,11 @@ sys.path.insert(0, str(ROOT / "code" / "main_leaderboard"))
 from agenticcoding_runner import evaluate_case, parse_checks
 from compute_main_leaderboard import iter_ac_checks
 from deepresearch_runner import evaluate_item
+from prompting import (
+    agenticcoding_prompt,
+    deepresearch_batch_prompt,
+    deepresearch_single_prompt,
+)
 
 
 class FakeJudge:
@@ -45,6 +51,37 @@ class FakeJudge:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_standard_prompt_snapshots(self):
+        prompts = {
+            "dr_single": deepresearch_single_prompt("Q", "A", {"point": "R"}, "standard"),
+            "dr_batch": deepresearch_batch_prompt(
+                "Q", "A", [{"point": "R1"}, {"point": "R2\nx"}], "standard", 3
+            ),
+            "ac_single": agenticcoding_prompt(
+                "T", "M", [{"category": "C", "check_id": "I", "description": "D"}], "standard"
+            ),
+            "ac_batch": agenticcoding_prompt(
+                "T",
+                "M",
+                [
+                    {"category": "C", "check_id": "I", "description": "D"},
+                    {"category": "C2", "check_id": "I2", "description": "D2"},
+                ],
+                "standard",
+            ),
+        }
+        expected = {
+            "dr_single": "2cd242f5aaf7357fc475a64cb92d2bf460eab354a2a6849ddc8e795390bc3b1e",
+            "dr_batch": "24faea8b81c66ec0b3b48f50f5e23cc4781b86ed82fe00388ea708f1d0f07ac3",
+            "ac_single": "bee7dbf2ec62a499407a5ef53db10483b531c0723c9a4899420fcff8d581fb52",
+            "ac_batch": "a261aebe42d7511984bd08e002757d8ace2cbab29f6756efbc31f7f06180a2d2",
+        }
+        actual = {
+            name: hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+            for name, prompt in prompts.items()
+        }
+        self.assertEqual(actual, expected)
+
     def test_deepresearch_output_keeps_prediction_schema(self):
         item = {"id": "DRB2_1", "question": "Q", "response": "A"}
         rubrics = {"rubric": [

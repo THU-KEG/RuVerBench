@@ -43,6 +43,6 @@ The `RB_*` records retain attribution to ResearcherBench and provenance to its
 public source release. No additional license is asserted over the upstream
 ResearcherBench fields.
 
-The judge runners under `code/run_judges/` are maintained as RuVerBench
-implementations. They use the benchmark's own runtime, prompt construction,
-response parsing, and output-writing code.
+The judge runners under `code/run_judges/` use RuVerBench runtime, parsing, and
+output-writing code. Their prompt templates preserve the experimental protocol
+used in the previous release.

@@ -89,10 +89,14 @@ def evaluate_item(
         else:
             prompt = deepresearch_batch_prompt(question, response, batch, style, index_offset=start)
         try:
-            system = "You are a helpful assistant that helps determine if a rubric is covered in an AI response."
+            system = (
+                "You are a helpful assistant that helps determine if a rubric is covered in an AI response."
+                if len(batch) == 1
+                else "You are a helpful assistant that helps determine if rubrics are covered in an AI response."
+            )
             raw = api.generate_chat(
                 [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-                max_tokens=2048,
+                max_tokens=8192,
                 temperature=0.0,
             )
             if len(batch) == 1:

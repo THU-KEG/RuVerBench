@@ -14,6 +14,8 @@ code/run_judges/agenticcoding/compare_score_results.py
 
 The two runner files are the execution entrypoints. The `agenticcoding/`
 directory contains only the result-comparison utility.
+The standard DeepResearch and AgenticCoding prompt templates are unchanged
+from the previous release and are protected by prompt snapshot tests.
 
 Convenience wrappers:
 

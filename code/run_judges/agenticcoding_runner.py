@@ -162,7 +162,7 @@ def evaluate_case(case: dict[str, Any], trajectory: dict[str, Any], api: APIMode
         batch = checks[start : start + batch_size]
         prompt = agenticcoding_prompt(tools_text, messages_text, batch, style)
         try:
-            raw = api.generate_chat([{"role": "user", "content": prompt}], max_tokens=2048, temperature=0.0)
+            raw = api.generate_chat([{"role": "user", "content": prompt}], max_tokens=1024, temperature=0.0)
         except Exception as exc:
             raw = None
             parsed = [failed_check(str(item["check_id"]), f"judge request failed: {exc}") for item in batch]
