@@ -11,6 +11,15 @@ python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements.txt
 ```
 
+The figure scripts require `matplotlib` and `numpy`. The judge runners use
+only the Python standard library for API requests, caching, and JSON parsing.
+
+Run the local runner tests without an API key:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 ## 2. Inspect Exported Result Summaries
 
 ### Main Leaderboard
@@ -93,6 +102,14 @@ export BATCH_SIZE=1
 export PROMPT_STYLE=standard
 ```
 
+The wrappers call the RuVerBench-native runners in
+`code/run_judges/deepresearch_runner.py` and
+`code/run_judges/agenticcoding_runner.py`. They send requests to the
+OpenAI-compatible endpoint at `${JUDGE_BASE_URL}/chat/completions` and store
+deterministic responses in the output directory's `cache/` subdirectory.
+For stochastic runs, set `VERIBENCH_JUDGE_TEMPERATURE=1` and
+`VERIBENCH_DISABLE_JUDGE_CACHE=1`.
+
 DeepResearch:
 
 ```bash
@@ -104,6 +121,12 @@ AgenticCoding:
 ```bash
 bash code/run_judges/run_agenticcoding_judge.sh
 ```
+
+The DeepResearch output is a JSON list containing one record per response, with
+`result.coverage_results` for rubric-level predictions. The AgenticCoding
+output is a JSON object containing `results` and `summary`; each result stores
+category groups at the top level. These are the formats consumed by the
+leaderboard recomputation script.
 
 Save or move generated prediction files under:
 
@@ -155,3 +178,7 @@ PYTHONPYCACHEPREFIX=/tmp/ruverbench_pycache \
   python3 -m py_compile $(find code -name '*.py')
 find code -name '*.sh' -print -exec bash -n {} \;
 ```
+
+The validation commands should be run from the repository root. Generated
+prediction files and runtime caches are written below `outputs/`, which is
+ignored by Git.

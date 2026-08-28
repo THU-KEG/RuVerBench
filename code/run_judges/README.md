@@ -12,6 +12,9 @@ code/run_judges/agenticcoding_runner.py
 code/run_judges/agenticcoding/compare_score_results.py
 ```
 
+The two runner files are the execution entrypoints. The `agenticcoding/`
+directory contains only the result-comparison utility.
+
 Convenience wrappers:
 
 ```text
