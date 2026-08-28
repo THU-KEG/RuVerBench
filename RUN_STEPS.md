@@ -54,7 +54,6 @@ Exported strategy tables are included in:
 ```text
 results/strategies/prompt/prompt_sensitivity_table.csv
 results/strategies/prompt/prompt_sensitivity_table.json
-results/strategies/prompt/prompt_sensitivity_table.md
 results/strategies/batch/batch_size_trend.csv
 results/strategies/batch/batch_size_trend.json
 results/strategies/voting/self_voting_gain.csv

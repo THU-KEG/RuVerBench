@@ -51,6 +51,17 @@ class FakeJudge:
 
 
 class RunnerTests(unittest.TestCase):
+    def test_run_steps_packaged_result_paths_exist(self):
+        run_steps = (ROOT / "RUN_STEPS.md").read_text(encoding="utf-8")
+        documented = [
+            line.strip()
+            for line in run_steps.splitlines()
+            if line.strip().startswith("results/")
+        ]
+        self.assertTrue(documented)
+        for relative_path in documented:
+            self.assertTrue((ROOT / relative_path).is_file(), relative_path)
+
     def test_standard_prompt_snapshots(self):
         prompts = {
             "dr_single": deepresearch_single_prompt("Q", "A", {"point": "R"}, "standard"),
