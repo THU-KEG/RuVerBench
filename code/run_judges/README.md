@@ -16,6 +16,8 @@ The two runner files are the execution entrypoints. The `agenticcoding/`
 directory contains only the result-comparison utility.
 The standard DeepResearch and AgenticCoding prompt templates are unchanged
 from the previous release and are protected by prompt snapshot tests.
+As in the released experimental runner, missing or unparsable judgments are
+retained in the output and assigned the negative label.
 
 Convenience wrappers:
 
@@ -124,3 +126,6 @@ Typical use cases:
 - prompt variants: set `PROMPT_STYLE=standard|semantic|strict|evidence_first`
 - batch experiments: set `BATCH_SIZE`
 - self-voting: repeat runs with stochastic sampling and aggregate the outputs
+
+Use `code/strategies/score_strategy_prediction.py` to score a fixed-subset
+prediction and compare it with a baseline run.

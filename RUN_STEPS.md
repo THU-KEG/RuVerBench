@@ -18,6 +18,7 @@ Run the local runner tests without an API key:
 
 ```bash
 python3 -m unittest discover -s tests -v
+python3 code/validate_package.py
 ```
 
 ## 2. Inspect Exported Result Summaries
@@ -33,12 +34,26 @@ results/main_leaderboard/main_leaderboard.md
 results/main_leaderboard/main_leaderboard_table.tex
 ```
 
-To compute leaderboard results for generated predictions, save the prediction
-files under `data/predictions/main_leaderboard/`, then run:
+The exported tables can be recomputed only when all paper-model prediction
+files are placed under `data/predictions/main_leaderboard/`. The release does
+not package those complete prediction files. With all files present, run:
 
 ```bash
 python3 code/main_leaderboard/compute_main_leaderboard.py
 ```
+
+To score one newly generated prediction file without the other paper-model
+outputs, run:
+
+```bash
+python3 code/main_leaderboard/compute_main_leaderboard.py \
+  --domain deepresearch \
+  --prediction-file path/to/prediction.json \
+  --model-id your-model-id \
+  --output outputs/scores/your-model-id.json
+```
+
+Use `--domain agenticcoding` for AgenticCoding predictions.
 
 Example prediction files are available under:
 
@@ -129,17 +144,12 @@ output is a JSON object containing `results` and `summary`; each result stores
 category groups at the top level. These are the formats consumed by the
 leaderboard recomputation script.
 
-Save or move generated prediction files under:
-
-```text
-data/predictions/main_leaderboard/deepresearch/<model_id>.json
-data/predictions/main_leaderboard/agenticcoding/<model_id>.json
-```
-
-Then rerun:
+Score a generated file directly:
 
 ```bash
-python3 code/main_leaderboard/compute_main_leaderboard.py
+python3 code/main_leaderboard/compute_main_leaderboard.py \
+  --domain deepresearch \
+  --prediction-file path/to/prediction.json
 ```
 
 ## 4. Run Strategy Generation Scripts
@@ -148,15 +158,34 @@ Fresh strategy runs require an OpenAI-compatible endpoint and can differ from
 the exported strategy tables when model versions, endpoint behavior, prompt
 settings, sampling settings, or run dates differ.
 
-Batch-size and prompt-style generation on the fixed strategy subset:
+Prompt-style generation on the fixed strategy subset:
+
+```bash
+bash code/strategies/run_prompt_style_experiment.sh \
+  --judge-model "$JUDGE_MODEL" \
+  --judge-base-url "$JUDGE_BASE_URL" \
+  --judge-api-key "$JUDGE_API_KEY"
+```
+
+Batch-size generation:
 
 ```bash
 bash code/strategies/run_batch_size_experiment.sh \
   --judge-model "$JUDGE_MODEL" \
   --judge-base-url "$JUDGE_BASE_URL" \
   --judge-api-key "$JUDGE_API_KEY" \
-  --batch-sizes 1,2,4 \
+  --batch-sizes 1,2,3,4,5 \
   --prompt-style standard
+```
+
+Score any generated fixed-subset prediction, optionally relative to a baseline:
+
+```bash
+python3 code/strategies/score_strategy_prediction.py \
+  --domain deepresearch \
+  --prediction path/to/variant.json \
+  --baseline path/to/standard.json \
+  --output outputs/scores/variant.json
 ```
 
 Voting aggregation:
@@ -171,6 +200,8 @@ bash code/strategies/run_voting.sh \
 
 The aggregation script reads the compact fixed-subset labels. For DeepResearch,
 rubric weights are recovered from `data/strategy_fixed20_subset/deepresearch_subset_dataset.json`.
+Pass any odd number of complete voter files to reproduce 1/3/5/7/9-vote
+settings. Incomplete voter files are rejected rather than silently imputed.
 
 ## 5. Validate The Package
 
@@ -178,6 +209,7 @@ rubric weights are recovered from `data/strategy_fixed20_subset/deepresearch_sub
 PYTHONPYCACHEPREFIX=/tmp/ruverbench_pycache \
   python3 -m py_compile $(find code -name '*.py')
 find code -name '*.sh' -print -exec bash -n {} \;
+python3 code/validate_package.py
 ```
 
 The validation commands should be run from the repository root. Generated

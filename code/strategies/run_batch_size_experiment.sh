@@ -21,8 +21,8 @@ Options:
   --help, -h                Show help.
 
 Outputs:
-  outputs/generated_predictions/batch_size/deepresearch/batch_<N>/
-  outputs/generated_predictions/batch_size/agenticcoding/batch_<N>/<model>.json
+  outputs/generated_predictions/batch_size/deepresearch/<prompt-style>/batch_<N>/
+  outputs/generated_predictions/batch_size/agenticcoding/<prompt-style>/batch_<N>/<model>.json
 EOF
 }
 
@@ -68,7 +68,7 @@ for batch_size in "${BATCH_ARRAY[@]}"; do
     MODEL_RESPONSE_FILE="${ROOT}/data/benchmark/deepresearch_responses.json" \
     RUBRICS_FILE="${ROOT}/data/strategy_fixed20_subset/deepresearch_subset_dataset.json" \
     LIMIT="${LIMIT_VALUE}" MAX_WORKERS="${MAX_WORKERS}" BATCH_SIZE="${batch_size}" PROMPT_STYLE="${PROMPT_STYLE}" \
-    OUTPUT_DIR="${ROOT}/outputs/generated_predictions/batch_size/deepresearch/batch_${batch_size}" \
+    OUTPUT_DIR="${ROOT}/outputs/generated_predictions/batch_size/deepresearch/${PROMPT_STYLE}/batch_${batch_size}" \
       bash code/run_judges/run_deepresearch_judge.sh
   fi
   if [[ "${SCENARIO}" == "both" || "${SCENARIO}" == "agenticcoding" ]]; then
@@ -76,7 +76,7 @@ for batch_size in "${BATCH_ARRAY[@]}"; do
     TRAJECTORIES="${ROOT}/data/benchmark/agenticcoding_trajectories.jsonl" \
     DATA_FILE="${ROOT}/data/strategy_fixed20_subset/agenticcoding_subset_dataset.jsonl" \
     LIMIT="${LIMIT_VALUE}" MAX_WORKERS="${MAX_WORKERS}" BATCH_SIZE="${batch_size}" PROMPT_STYLE="${PROMPT_STYLE}" \
-    OUTPUT_FILE="${ROOT}/outputs/generated_predictions/batch_size/agenticcoding/batch_${batch_size}/${JUDGE_MODEL}.json" \
+    OUTPUT_FILE="${ROOT}/outputs/generated_predictions/batch_size/agenticcoding/${PROMPT_STYLE}/batch_${batch_size}/${JUDGE_MODEL}.json" \
       bash code/run_judges/run_agenticcoding_judge.sh
   fi
 done

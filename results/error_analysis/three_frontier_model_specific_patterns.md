@@ -1,6 +1,6 @@
 # Three frontier judges: model-specific error patterns
 
-This table is meant to support the claim that low error-set overlap among GPT-5.4, Gemini-3.1 Pro, and Claude Opus 4.7 reflects different failure styles, not only different rubric difficulty.
+The low error-set overlap among GPT-5.4, Gemini-3.1 Pro, and Claude Opus 4.7 is decomposed below into shared and model-specific errors.
 
 ## Unique/shared error decomposition
 
@@ -34,6 +34,6 @@ This table is meant to support the claim that low error-set overlap among GPT-5.
 - **Gemini-3.1 Pro: near-match / missing-qualifier over-credit.** Prior sampled cases show it credited generic market concentration for a rubric requiring a market-share-based oligopoly conclusion, and accepted idiosyncratic-volatility discussion without the required comparison against market volatility. It can also be exacting on wording, e.g. failing second-order SMC when only HOSM / Super-Twisting was written.
 - **Claude Opus 4.7: partial-credit plus hyper-literal semantic FNs.** For `DRB2_68::3`, it credited AI-SDM triadic reasoning from broad related wording despite missing the full required objective. Conversely, for `DRB2_29::5`, it treated “SPDC” as insufficiently explicit for “spontaneous parametric down-conversion,” and for `DRB2_4::8`, it failed longevity-risk transfer even though the answer said retirees may deplete funds before death.
 
-## Paper wording candidate
+## Interpretive Summary
 
 The low overlap among GPT-5.4, Gemini-3.1 Pro, and Claude Opus 4.7 reflects distinct judging styles. In AgenticCoding, GPT-5.4 accounts for many unique false negatives: it often turns optional or non-triggered procedural conditions into required failures. Gemini-3.1 Pro shows the opposite tendency on several unique errors, forgiving tool-use or workflow violations as reasonable exceptions. Claude Opus 4.7 has a different false-positive mode: it often treats non-applicability, absence of an explicit violation, or read-only reporting as satisfying a check. DeepResearch shows a different split: all three are broadly false-positive biased, but GPT-5.4's unique errors concentrate in over-crediting partial logical support, Gemini's in accepting near-matches or missing qualifiers, and Opus's in a mixture of format/fact partial credit and hyper-literal false negatives for abbreviations or implied concepts. Thus the same category label hides model-specific decision rules, explaining why frontier judges have low within-category error-set overlap.

@@ -4,16 +4,16 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  bash code/strategies/run_voting.sh --domain DOMAIN --voter-files A B C --output PATH [options]
+  bash code/strategies/run_voting.sh --domain DOMAIN --voter-files A [B ...] --output PATH [options]
 
-Aggregate three existing judge prediction files by majority vote using the
+Aggregate an odd number of existing judge prediction files by majority vote using the
 fixed strategy subset. To generate fresh voter files first, run
 code/run_judges/run_deepresearch_judge.sh or code/run_judges/run_agenticcoding_judge.sh multiple times with stochastic sampling.
 
 Options:
   --domain DOMAIN           deepresearch | agenticcoding. Required.
-  --voter-files A B C       Three voter prediction files. Required.
-  --voter-labels A B C      Voter labels. Default: voter1 voter2 voter3
+  --voter-files A [B ...]   An odd number of voter prediction files. Required.
+  --voter-labels A [B ...]  Optional labels, one per voter file.
   --output PATH             Aggregated prediction output. Required.
   --gold PATH               Override gold/structure file used for aggregation.
                             Defaults to data/strategy_fixed20_subset/deepresearch_subset_labels.json for DR
@@ -29,13 +29,19 @@ DOMAIN=""
 OUTPUT=""
 GOLD=""
 VOTER_FILES=()
-VOTER_LABELS=("voter1" "voter2" "voter3")
+VOTER_LABELS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --domain) DOMAIN="$2"; shift 2 ;;
-    --voter-files) VOTER_FILES=("$2" "$3" "$4"); shift 4 ;;
-    --voter-labels) VOTER_LABELS=("$2" "$3" "$4"); shift 4 ;;
+    --voter-files)
+      shift
+      while [[ $# -gt 0 && "$1" != --* ]]; do VOTER_FILES+=("$1"); shift; done
+      ;;
+    --voter-labels)
+      shift
+      while [[ $# -gt 0 && "$1" != --* ]]; do VOTER_LABELS+=("$1"); shift; done
+      ;;
     --output) OUTPUT="$2"; shift 2 ;;
     --gold) GOLD="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
@@ -43,9 +49,17 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -z "${DOMAIN}" || -z "${OUTPUT}" || ${#VOTER_FILES[@]} -ne 3 ]]; then
-  echo "[ERROR] --domain, --voter-files A B C, and --output are required" >&2
+if [[ -z "${DOMAIN}" || -z "${OUTPUT}" || ${#VOTER_FILES[@]} -eq 0 ]]; then
+  echo "[ERROR] --domain, --voter-files, and --output are required" >&2
   usage
+  exit 1
+fi
+if (( ${#VOTER_FILES[@]} % 2 == 0 )); then
+  echo "[ERROR] --voter-files requires an odd number of files" >&2
+  exit 1
+fi
+if [[ ${#VOTER_LABELS[@]} -gt 0 && ${#VOTER_LABELS[@]} -ne ${#VOTER_FILES[@]} ]]; then
+  echo "[ERROR] --voter-labels must contain one label per voter file" >&2
   exit 1
 fi
 case "${DOMAIN}" in deepresearch|agenticcoding) ;; *) echo "[ERROR] --domain must be deepresearch or agenticcoding" >&2; exit 1 ;; esac
@@ -60,11 +74,14 @@ if [[ -z "${GOLD}" ]]; then
   fi
 fi
 
-python3 code/strategies/aggregate_voting_outputs.py \
+CMD=(python3 code/strategies/aggregate_voting_outputs.py
   --domain "${DOMAIN}" \
   --gold "${GOLD}" \
-  --voter-files "${VOTER_FILES[0]}" "${VOTER_FILES[1]}" "${VOTER_FILES[2]}" \
-  --voter-labels "${VOTER_LABELS[0]}" "${VOTER_LABELS[1]}" "${VOTER_LABELS[2]}" \
-  --output "${OUTPUT}"
+  --voter-files "${VOTER_FILES[@]}" \
+  --output "${OUTPUT}")
+if [[ ${#VOTER_LABELS[@]} -gt 0 ]]; then
+  CMD+=(--voter-labels "${VOTER_LABELS[@]}")
+fi
+"${CMD[@]}"
 
 printf '[SUCCESS] Majority-vote output written to %s\n' "${OUTPUT}"

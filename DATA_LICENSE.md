@@ -4,12 +4,12 @@ This repository contains code, RuVerBench-created artifacts, and materials
 derived from publicly released benchmark sources. The root `LICENSE` file
 applies to code only.
 
-## RuVerBench-created artifacts
+## RuVerBench-created data and analysis artifacts
 
-The original RuVerBench contributions are released under the Creative Commons
-Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0). This covers
 RuVerBench-created annotations, taxonomy assignments, normalization metadata,
-aggregate results, and derived analysis artifacts.
+aggregate results, and derived analysis artifacts are released under the
+Creative Commons Attribution-NonCommercial 4.0 International License
+(CC BY-NC 4.0).
 
 ## Upstream materials
 

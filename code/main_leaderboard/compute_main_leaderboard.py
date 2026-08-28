@@ -7,6 +7,7 @@ this release package.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -187,9 +188,12 @@ def get_dr_prediction(item: dict[str, Any], point: dict[str, Any]) -> tuple[bool
     return False, False
 
 
-def score_deepresearch(model_id: str) -> dict[str, Any]:
-    split = load_json(DATA / "deepresearch_taxonomy.json")
-    predictions = load_dr_predictions(PRED / "deepresearch" / f"{model_id}.json")
+def score_deepresearch_file(
+    prediction_path: Path,
+    taxonomy_path: Path = DATA / "deepresearch_taxonomy.json",
+) -> dict[str, Any]:
+    split = load_json(taxonomy_path)
+    predictions = load_dr_predictions(prediction_path)
     rows = []
     for point in split["points"]:
         question_id = str(point["question_id"])
@@ -201,8 +205,12 @@ def score_deepresearch(model_id: str) -> dict[str, Any]:
     return score_binary(rows, DR_CATEGORIES)
 
 
-def load_ac_taxonomy() -> dict[tuple[str, str, str], str]:
-    data = load_json(DATA / "agenticcoding_taxonomy.json")
+def score_deepresearch(model_id: str) -> dict[str, Any]:
+    return score_deepresearch_file(PRED / "deepresearch" / f"{model_id}.json")
+
+
+def load_ac_taxonomy(path: Path = DATA / "agenticcoding_taxonomy.json") -> dict[tuple[str, str, str], str]:
+    data = load_json(path)
     assignments: dict[tuple[str, str, str], str] = {}
     assignment_payload = data["assignments"]
     row_groups = assignment_payload.values() if isinstance(assignment_payload, dict) else [assignment_payload]
@@ -228,9 +236,14 @@ def iter_ac_checks(data: dict[str, Any]) -> list[tuple[tuple[str, str, str], dic
     return checks
 
 
-def score_agenticcoding(model_id: str, taxonomy: dict[tuple[str, str, str], str]) -> dict[str, Any]:
-    gold_data = load_json(DATA / "agenticcoding_labels.json")
-    pred_data = load_json(PRED / "agenticcoding" / f"{model_id}.json")
+def score_agenticcoding_file(
+    prediction_path: Path,
+    taxonomy_path: Path = DATA / "agenticcoding_taxonomy.json",
+    gold_path: Path = DATA / "agenticcoding_labels.json",
+) -> dict[str, Any]:
+    taxonomy = load_ac_taxonomy(taxonomy_path)
+    gold_data = load_json(gold_path)
+    pred_data = load_json(prediction_path)
     predictions = {key: label_from_result(check.get("result")) for key, check in iter_ac_checks(pred_data)}
     rows = []
     for key, check in iter_ac_checks(gold_data):
@@ -241,11 +254,14 @@ def score_agenticcoding(model_id: str, taxonomy: dict[tuple[str, str, str], str]
     return score_binary(rows, AC_CATEGORIES)
 
 
+def score_agenticcoding(model_id: str) -> dict[str, Any]:
+    return score_agenticcoding_file(PRED / "agenticcoding" / f"{model_id}.json")
+
+
 def score_domain(domain: str, models: list[tuple[str, str]]) -> list[dict[str, Any]]:
-    taxonomy = load_ac_taxonomy() if domain == "AgenticCoding" else None
     rows = []
     for rank, (display_name, model_id) in enumerate(models, start=1):
-        score = score_deepresearch(model_id) if domain == "DeepResearch" else score_agenticcoding(model_id, taxonomy)  # type: ignore[arg-type]
+        score = score_deepresearch(model_id) if domain == "DeepResearch" else score_agenticcoding(model_id)
         rows.append({"rank": rank, "display_name": display_name, "model_id": model_id, **score})
     return rows
 
@@ -337,7 +353,74 @@ def write_latex(results: dict[str, list[dict[str, Any]]]) -> None:
     (OUT / "main_leaderboard_table.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def paper_prediction_paths() -> list[Path]:
+    paths = [PRED / "deepresearch" / f"{model_id}.json" for _, model_id in DR_MODELS]
+    paths.extend(PRED / "agenticcoding" / f"{model_id}.json" for _, model_id in AC_MODELS)
+    return paths
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Score RuVerBench predictions or recompute the paper leaderboard."
+    )
+    parser.add_argument(
+        "--domain",
+        choices=["deepresearch", "agenticcoding"],
+        help="Score one prediction file for this domain.",
+    )
+    parser.add_argument(
+        "--prediction-file",
+        type=Path,
+        help="Prediction JSON to score. Without this option, recompute the full paper leaderboard.",
+    )
+    parser.add_argument("--model-id", default="", help="Optional model identifier stored in single-file output.")
+    parser.add_argument("--output", type=Path, help="Optional JSON output for single-file scoring.")
+    return parser.parse_args()
+
+
+def score_single(args: argparse.Namespace) -> None:
+    if not args.domain or not args.prediction_file:
+        raise SystemExit("--domain and --prediction-file must be provided together")
+    prediction_path = args.prediction_file.resolve()
+    if not prediction_path.is_file():
+        raise SystemExit(f"Prediction file does not exist: {prediction_path}")
+    if args.domain == "deepresearch":
+        score = score_deepresearch_file(prediction_path)
+        domain = "DeepResearch"
+    else:
+        score = score_agenticcoding_file(prediction_path)
+        domain = "AgenticCoding"
+    payload = {
+        "domain": domain,
+        "model_id": args.model_id or prediction_path.stem,
+        "prediction_file": str(prediction_path),
+        **score,
+    }
+    rendered = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered, encoding="utf-8")
+        print(args.output.resolve())
+    else:
+        print(rendered, end="")
+
+
 def main() -> None:
+    args = parse_args()
+    if args.domain or args.prediction_file:
+        score_single(args)
+        return
+
+    missing = [path for path in paper_prediction_paths() if not path.is_file()]
+    if missing:
+        preview = "\n".join(f"  - {path.relative_to(ROOT)}" for path in missing[:6])
+        suffix = f"\n  ... and {len(missing) - 6} more" if len(missing) > 6 else ""
+        raise SystemExit(
+            "Cannot recompute the full paper leaderboard because the release does not "
+            f"package the {len(missing)} required prediction files.\n{preview}{suffix}\n"
+            "The exported paper tables remain available under results/main_leaderboard/. "
+            "Use --domain and --prediction-file to score a newly generated prediction file."
+        )
     results = {
         "DeepResearch": score_domain("DeepResearch", DR_MODELS),
         "AgenticCoding": score_domain("AgenticCoding", AC_MODELS),

@@ -12,7 +12,8 @@ sources and is not covered by a single blanket license.
 ## Domains
 
 - DeepResearch: question-report pairs.
-- AgenticCoding: serialized agent trajectories.
+- AgenticCoding: serialized agent trajectories. The trajectory file contains 217
+  records; the scored dataset selects 210 cases.
 
 The scored benchmark contains 494 cases and 2,458 rubric-verification instances:
 
@@ -53,6 +54,7 @@ RuVerBench/
     run_judges/                 API runtime and domain judge runners
     strategies/                 strategy generation and aggregation scripts
     figures/                    paper-result figure generation
+    validate_package.py         packaged-data and artifact validation
 
   results/
     main_leaderboard/           recomputed leaderboard tables
@@ -88,12 +90,14 @@ Run the local runner tests without an API key:
 
 ```bash
 python3 -m unittest discover -s tests -v
+python3 code/validate_package.py
 ```
 
 The repository includes exported leaderboard tables under
-`results/main_leaderboard/`. Generate new prediction files with the judge
-runners if you want to compute leaderboard results for additional models.
-Example prediction files are provided under `data/predictions/examples/`.
+`results/main_leaderboard/`. The complete prediction files for the 18 paper
+models are not packaged; example schemas are provided under
+`data/predictions/examples/`. Generate a new prediction file with a judge
+runner and score it with `code/main_leaderboard/compute_main_leaderboard.py`.
 
 Strategy tables are exported under `results/strategies/`. The fixed subset used
 by the strategy analyses is packaged under `data/strategy_fixed20_subset/`.
@@ -118,6 +122,14 @@ bash code/run_judges/run_deepresearch_judge.sh
 bash code/run_judges/run_agenticcoding_judge.sh
 ```
 
+Score one generated prediction file:
+
+```bash
+python3 code/main_leaderboard/compute_main_leaderboard.py \
+  --domain deepresearch \
+  --prediction-file outputs/generated_predictions/deepresearch/rubric_eval/<judge-model>/deepresearch_responses_evaluation_results.json
+```
+
 ## Reproducibility Boundary
 
 This release supports:
@@ -125,7 +137,12 @@ This release supports:
 - inspecting the exported main leaderboard tables;
 - inspecting exported paper strategy tables;
 - inspecting the fixed subset files used by the strategy analyses;
-- regenerating result figures from packaged tables.
+- regenerating result figures from packaged tables;
+- generating and scoring new judge predictions;
+- rerunning prompt, batching, and voting protocols on the fixed subset.
+
+Recomputing the complete paper leaderboard requires the full prediction files
+for all reported models. Those model outputs are not included in this release.
 
 Fresh model generation is outside the deterministic reproduction path. Results
 from new API calls depend on endpoint behavior, model version, prompt settings,

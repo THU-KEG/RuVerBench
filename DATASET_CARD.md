@@ -27,7 +27,8 @@ assignments.
 ### AgenticCoding
 
 - `data/benchmark/agenticcoding_dataset.jsonl`: task/checklist definitions.
-- `data/benchmark/agenticcoding_trajectories.jsonl`: serialized agent trajectories.
+- `data/benchmark/agenticcoding_trajectories.jsonl`: serialized agent trajectories
+  (217 records; 210 are selected by the scored dataset).
 - `data/benchmark/agenticcoding_labels.json`: final human labels.
 - `data/benchmark/agenticcoding_taxonomy.json`: category assignments for checklist items.
 
@@ -71,7 +72,13 @@ The leaderboard reports category-level Balanced Accuracy and macro-averaged cate
 
 The repository supports local recomputation of:
 
-- paper result figures from packaged result tables.
+- paper result figures from packaged result tables;
+- scores for newly generated main-benchmark predictions;
+- prompt, batch, and voting runs generated on the fixed subset.
+
+The release does not include the complete prediction files for all 18 paper
+models, so the exported paper leaderboard cannot be regenerated from the clone
+alone. Its tables are provided as release artifacts.
 
 Generating judge predictions requires an OpenAI-compatible API endpoint. Fresh
 runs can differ when model versions, endpoint behavior, prompts, sampling

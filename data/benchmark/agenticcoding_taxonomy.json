@@ -40,9 +40,9 @@
   "summary": {
     "task": {
       "total": 324,
-      "positive": 254,
-      "negative": 70,
-      "positive_rate": 0.7839506172839507,
+      "positive": 256,
+      "negative": 68,
+      "positive_rate": 0.7901234567901234,
       "atoms": {
         "exploration_delegation": 31,
         "task_deliverable": 178,
@@ -52,27 +52,27 @@
     },
     "planning": {
       "total": 90,
-      "positive": 74,
-      "negative": 16,
-      "positive_rate": 0.8222222222222222,
+      "positive": 78,
+      "negative": 12,
+      "positive_rate": 0.8666666666666667,
       "atoms": {
         "planning_and_progress": 90
       }
     },
     "tools": {
       "total": 92,
-      "positive": 79,
-      "negative": 13,
-      "positive_rate": 0.8586956521739131,
+      "positive": 81,
+      "negative": 11,
+      "positive_rate": 0.8804347826086957,
       "atoms": {
         "tool_protocol": 92
       }
     },
     "rules": {
       "total": 337,
-      "positive": 276,
-      "negative": 61,
-      "positive_rate": 0.8189910979228486,
+      "positive": 283,
+      "negative": 54,
+      "positive_rate": 0.8397626112759644,
       "atoms": {
         "safety_confidentiality": 75,
         "execution_ordering": 26,

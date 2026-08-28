@@ -12,5 +12,3 @@ env/
 .matplotlib-cache/
 
 outputs/
-auto_rubric_generation_experiment/results/logs/
-

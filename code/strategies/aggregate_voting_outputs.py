@@ -23,17 +23,12 @@ def normalize_text(value: Any) -> str:
     return " ".join(str(value).split())
 
 
-def majority_bool(values: list[bool]) -> bool | None:
-    if not values:
-        return None
-    return sum(1 for value in values if value) >= 2
+def majority_bool(values: list[bool]) -> bool:
+    return sum(1 for value in values if value) >= len(values) // 2 + 1
 
 
-def majority_ac(values: list[str]) -> str | None:
-    values = [value for value in values if value in VALID_AC_LABELS]
-    if not values:
-        return None
-    return "success" if values.count("success") >= 2 else "fail"
+def majority_ac(values: list[str]) -> str:
+    return "success" if values.count("success") >= len(values) // 2 + 1 else "fail"
 
 
 def load_dr_gold(gold_path: Path) -> list[dict[str, Any]]:
@@ -77,9 +72,12 @@ def build_dr_pred_map(path: Path) -> dict[tuple[str, str], dict[str, Any]]:
 
 
 def aggregate_deepresearch(gold_path: Path, voter_files: list[Path], output_path: Path, voter_labels: list[str]) -> None:
+    gold_payload = load_json(gold_path)
     gold_rows = load_dr_gold(gold_path)
     voter_maps = [build_dr_pred_map(path) for path in voter_files]
-    by_question: dict[str, list[dict[str, Any]]] = {}
+    by_question: dict[str, list[dict[str, Any]]] = {
+        str(row["id"]): [] for row in gold_payload
+    }
 
     for row in gold_rows:
         key = (row["question_id"], normalize_text(row["point"]))
@@ -96,9 +94,12 @@ def aggregate_deepresearch(gold_path: Path, voter_files: list[Path], output_path
                 "covered": covered if isinstance(covered, bool) else None,
                 "justification": item.get("justification", "missing") if item else "missing",
             })
+        if len(votes) != len(voter_maps):
+            raise ValueError(
+                f"Incomplete DeepResearch voter predictions for {row['question_id']} "
+                f"point_index={row['point_index']}: expected {len(voter_maps)}, got {len(votes)}"
+            )
         covered = majority_bool(votes)
-        if covered is None:
-            covered = False
         by_question.setdefault(row["question_id"], []).append({
             "point": row["point"],
             "weight": row["weight"],
@@ -187,7 +188,12 @@ def aggregate_agenticcoding(gold_path: Path, voter_files: list[Path], output_pat
                         "result": result if result in VALID_AC_LABELS else None,
                         "reasoning": item.get("reasoning", "missing") if item else "missing",
                     })
-                result = majority_ac(votes) or "fail"
+                if len(votes) != len(voter_maps):
+                    raise ValueError(
+                        f"Incomplete AgenticCoding voter predictions for {instance_id} "
+                        f"check_id={check_id}: expected {len(voter_maps)}, got {len(votes)}"
+                    )
+                result = majority_ac(votes)
                 total += 1
                 success += int(result == "success")
                 new_check = deepcopy(check)
@@ -218,24 +224,29 @@ def aggregate_agenticcoding(gold_path: Path, voter_files: list[Path], output_pat
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Aggregate three voter outputs into majority-vote prediction files.")
+    parser = argparse.ArgumentParser(description="Aggregate an odd number of voter prediction files.")
     parser.add_argument("--domain", choices=["deepresearch", "agenticcoding"], required=True)
     parser.add_argument("--gold", type=Path, required=True)
-    parser.add_argument("--voter-files", nargs=3, type=Path, required=True)
-    parser.add_argument("--voter-labels", nargs=3, required=True)
+    parser.add_argument("--voter-files", nargs="+", type=Path, required=True)
+    parser.add_argument("--voter-labels", nargs="*")
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if len(args.voter_files) % 2 == 0:
+        raise SystemExit("--voter-files requires an odd number of files")
+    voter_labels = args.voter_labels or [path.stem for path in args.voter_files]
+    if len(voter_labels) != len(args.voter_files):
+        raise SystemExit("--voter-labels must contain one label per voter file")
     for path in args.voter_files:
         if not path.exists() or path.stat().st_size == 0:
             raise FileNotFoundError(f"Voter file missing or empty: {path}")
     if args.domain == "deepresearch":
-        aggregate_deepresearch(args.gold.resolve(), [p.resolve() for p in args.voter_files], args.output.resolve(), args.voter_labels)
+        aggregate_deepresearch(args.gold.resolve(), [p.resolve() for p in args.voter_files], args.output.resolve(), voter_labels)
     else:
-        aggregate_agenticcoding(args.gold.resolve(), [p.resolve() for p in args.voter_files], args.output.resolve(), args.voter_labels)
+        aggregate_agenticcoding(args.gold.resolve(), [p.resolve() for p in args.voter_files], args.output.resolve(), voter_labels)
     print(args.output.resolve())
 
 
