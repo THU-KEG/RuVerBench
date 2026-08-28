@@ -5,8 +5,11 @@ This directory contains the code used to call a judge model and generate predict
 ## Components
 
 ```text
-code/run_judges/deepresearch/     # DeepResearch evaluator
-code/run_judges/agenticcoding/    # AgenticCoding evaluator
+code/run_judges/runtime.py        # Shared API, cache, and JSON runtime
+code/run_judges/prompting.py      # Domain prompt construction
+code/run_judges/deepresearch_runner.py
+code/run_judges/agenticcoding_runner.py
+code/run_judges/agenticcoding/compare_score_results.py
 ```
 
 Convenience wrappers:
@@ -20,13 +23,11 @@ code/run_judges/run_agenticcoding_judge.sh
 
 ## Dependencies
 
-For OpenAI-compatible API endpoints:
-
 ```bash
 python3 -m pip install -r requirements.txt
 ```
 
-If you use provider-specific SDK paths such as GLM/Zhipu, install and configure those separately.
+The judge runners use the Python standard library for API requests and caching.
 
 ---
 

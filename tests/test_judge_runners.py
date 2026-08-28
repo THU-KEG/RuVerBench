@@ -1,0 +1,89 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "code" / "run_judges"))
+sys.path.insert(0, str(ROOT / "code" / "main_leaderboard"))
+
+from agenticcoding_runner import evaluate_case, parse_checks
+from compute_main_leaderboard import iter_ac_checks
+from deepresearch_runner import evaluate_item
+
+
+class FakeJudge:
+    model_name = "mock-judge"
+
+    def generate_chat(self, messages, **kwargs):
+        prompt = messages[-1]["content"]
+        if "point_index=" in prompt:
+            indexes = []
+            for line in prompt.splitlines():
+                if line.startswith("point_index="):
+                    indexes.append(int(line.split("=", 1)[1].split(":", 1)[0]))
+            return json.dumps([
+                {"point_index": index, "covered": index % 2 == 0, "justification": "mock evidence"}
+                for index in indexes
+            ])
+        if "<criterion>" in prompt:
+            return "yes: mock evidence"
+        check_ids = []
+        for line in prompt.splitlines():
+            if "check_id=" in line:
+                check_ids.append(line.split("check_id=", 1)[1].split(";", 1)[0])
+            elif line.startswith("Check ID:"):
+                check_ids.append(line.split(":", 1)[1].strip())
+        return json.dumps([
+            {"check_id": check_id, "result": "success", "reasoning": "mock evidence"}
+            for check_id in check_ids
+        ])
+
+    def save_cache(self):
+        pass
+
+
+class RunnerTests(unittest.TestCase):
+    def test_deepresearch_output_keeps_prediction_schema(self):
+        item = {"id": "DRB2_1", "question": "Q", "response": "A"}
+        rubrics = {"rubric": [
+            {"point": "first", "weight": 1},
+            {"point": "second", "weight": 2},
+            {"point": "third", "weight": 3},
+        ]}
+        result = evaluate_item(item, rubrics, FakeJudge(), batch_size=2, style="standard", model_name="fixture")
+        self.assertEqual(result["id"], "DRB2_1")
+        self.assertEqual(result["model"], "fixture")
+        self.assertEqual(len(result["result"]["coverage_results"]), 3)
+        self.assertEqual(result["result"]["m_weighted"], 4)
+        self.assertEqual(result["result"]["total_weight"], 6)
+
+    def test_agenticcoding_output_keeps_category_schema(self):
+        case = {
+            "instance_id": "case-1",
+            "checklist": {
+                "Rules": {
+                    "description": "rules",
+                    "checks": [
+                        {"check_id": "r1", "description": "follow the rule", "check_type": "compliance"}
+                    ],
+                }
+            },
+        }
+        trajectory = {"tools": [], "messages": [{"role": "assistant", "content": "done"}]}
+        result = evaluate_case(case, trajectory, FakeJudge(), batch_size=1, style="standard", max_chars=0)
+        self.assertEqual(result["instance_id"], "case-1")
+        self.assertEqual(result["reward"], 1.0)
+        self.assertEqual(result["Rules"]["checks"][0]["check_id"], "r1")
+        self.assertEqual(len(iter_ac_checks({"results": [result]})), 1)
+
+    def test_agenticcoding_missing_check_is_fail(self):
+        expected = [{"check_id": "r1"}, {"check_id": "r2"}]
+        parsed = parse_checks('[{"check_id": "r1", "result": "success"}]', expected)
+        self.assertEqual([item["result"] for item in parsed], ["success", "fail"])
+        self.assertEqual(parsed[1]["check_id"], "r2")
+
+
+if __name__ == "__main__":
+    unittest.main()

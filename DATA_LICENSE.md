@@ -24,6 +24,8 @@ not relicensed by RuVerBench:
 | AgenticCoding benchmark and fixed subset files | OctoBench | The source distribution is marked MIT |
 
 The RuVerBench CC BY-NC 4.0 license does not apply to upstream source content.
+Files may contain both RuVerBench-created fields and upstream-derived fields;
+the CC BY-NC 4.0 license does not apply to an entire mixed-source file.
 Please cite RuVerBench and the relevant upstream datasets and papers when using
 this benchmark. Review the upstream terms before redistributing derived
 versions.

@@ -57,9 +57,9 @@ if [[ -z "${JUDGE_BASE_URL}" ]]; then
 fi
 
 mkdir -p "$(dirname "${OUTPUT_FILE}")"
-cd "${ROOT}/code/run_judges/agenticcoding"
+cd "${ROOT}"
 
-CMD=(python3 -u eval.py
+CMD=(python3 -u code/run_judges/agenticcoding_runner.py
   --trajectories "${TRAJECTORIES}"
   --data "${DATA_FILE}"
   --output "${OUTPUT_FILE}"

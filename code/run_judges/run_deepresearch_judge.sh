@@ -54,9 +54,9 @@ if [[ -z "${JUDGE_BASE_URL}" ]]; then
   exit 1
 fi
 
-cd "${ROOT}/code/run_judges/deepresearch"
+cd "${ROOT}"
 
-python3 -u code/rubric_eval/main.py \
+python3 -u code/run_judges/deepresearch_runner.py \
   --model_file "${MODEL_RESPONSE_FILE}" \
   --rubrics_file "${RUBRICS_FILE}" \
   --result_dir "${OUTPUT_DIR}" \

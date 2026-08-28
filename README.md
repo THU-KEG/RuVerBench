@@ -50,10 +50,9 @@ RuVerBench/
 
   code/
     main_leaderboard/           leaderboard recomputation
-    run_judges/                 judge-output generation wrappers
+    run_judges/                 API runtime and domain judge runners
     strategies/                 strategy generation and aggregation scripts
     figures/                    paper-result figure generation
-    prompts/                    judge prompts
 
   results/
     main_leaderboard/           recomputed leaderboard tables
@@ -61,6 +60,9 @@ RuVerBench/
     strategies/                 prompt, batch, and voting summaries
     error_analysis/             model-error overlap files
     figures/                    generated paper-result figures
+
+  tests/
+    test_judge_runners.py        schema and parser tests
 ```
 
 ## Local Reproduction
@@ -82,9 +84,15 @@ python3 code/figures/plot_paper_figures.py
 
 This command uses exported result tables and does not call external model APIs.
 
+Run the local runner tests without an API key:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
 The repository includes exported leaderboard tables under
 `results/main_leaderboard/`. Generate new prediction files with the judge
-wrappers if you want to compute leaderboard results for additional models.
+runners if you want to compute leaderboard results for additional models.
 Example prediction files are provided under `data/predictions/examples/`.
 
 Strategy tables are exported under `results/strategies/`. The fixed subset used
@@ -122,6 +130,13 @@ This release supports:
 Fresh model generation is outside the deterministic reproduction path. Results
 from new API calls depend on endpoint behavior, model version, prompt settings,
 sampling settings, and run date.
+
+## Citation
+
+If you use RuVerBench, please cite the RuVerBench paper and repository. Please
+also cite the upstream benchmark papers corresponding to the records used in
+your experiment. See `THIRD_PARTY_NOTICES.md` for the source mapping and
+citation links.
 
 ## Main Files To Read
 
